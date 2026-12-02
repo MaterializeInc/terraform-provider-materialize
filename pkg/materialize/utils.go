@@ -42,6 +42,15 @@ func QuoteIdentifier(input string) string {
 	return `"` + strings.Replace(input, `"`, `""`, -1) + `"`
 }
 
+// QuoteIdentifiers quotes each identifier and joins them with ", ".
+func QuoteIdentifiers(names []string) string {
+	quoted := make([]string, len(names))
+	for i, name := range names {
+		quoted[i] = QuoteIdentifier(name)
+	}
+	return strings.Join(quoted, ", ")
+}
+
 // QuoteColumnName quotes a column name so Materialize keeps it as written. A
 // name already wrapped in double quotes is passed through unchanged, since
 // quoting inside the value was the only way to keep case before names were
