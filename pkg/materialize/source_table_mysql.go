@@ -108,21 +108,11 @@ func (b *SourceTableMySQLBuilder) Create() error {
 		q := strings.Builder{}
 		var options []string
 		if len(b.textColumns) > 0 {
-			var quotedCols []string
-			for _, col := range b.textColumns {
-				quotedCols = append(quotedCols, QuoteIdentifier(col))
-			}
-			s := strings.Join(quotedCols, ", ")
-			options = append(options, fmt.Sprintf(`TEXT COLUMNS (%s)`, s))
+			options = append(options, fmt.Sprintf(`TEXT COLUMNS (%s)`, QuoteIdentifiers(b.textColumns)))
 		}
 
 		if len(b.excludeColumns) > 0 {
-			var quotedCols []string
-			for _, col := range b.excludeColumns {
-				quotedCols = append(quotedCols, QuoteIdentifier(col))
-			}
-			s := strings.Join(quotedCols, ", ")
-			options = append(options, fmt.Sprintf(`EXCLUDE COLUMNS (%s)`, s))
+			options = append(options, fmt.Sprintf(`EXCLUDE COLUMNS (%s)`, QuoteIdentifiers(b.excludeColumns)))
 		}
 
 		if len(options) > 0 {
