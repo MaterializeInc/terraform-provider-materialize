@@ -51,7 +51,7 @@ var sourceTablePostgresSchema = map[string]*schema.Schema{
 		ForceNew:    true,
 	},
 	"exclude_constraints": {
-		Description: "Names of upstream `PRIMARY KEY`, `UNIQUE` or `NOT NULL` constraints to leave out of the table, so they can later be dropped in PostgreSQL without stalling the source. Names are case sensitive. Requires Materialize v26.42 or later.",
+		Description: "Names of upstream `PRIMARY KEY` or `UNIQUE` constraints to leave out of the table, so they can later be dropped in PostgreSQL without stalling the source. `NOT NULL` constraints cannot be excluded by name; use `exclude_all_not_null_constraints`. Names are case sensitive. Requires Materialize v26.42 or later.",
 		Type:        schema.TypeList,
 		Elem:        &schema.Schema{Type: schema.TypeString},
 		Optional:    true,
@@ -59,6 +59,12 @@ var sourceTablePostgresSchema = map[string]*schema.Schema{
 	},
 	"exclude_all_constraints": {
 		Description: "Leave every upstream constraint out of the table. Cannot be combined with `exclude_constraints`. Requires Materialize v26.42 or later.",
+		Type:        schema.TypeBool,
+		Optional:    true,
+		ForceNew:    true,
+	},
+	"exclude_all_not_null_constraints": {
+		Description: "Ingest every column as nullable, so `NOT NULL` constraints can later be dropped in PostgreSQL without stalling the source. Primary key columns stay `NOT NULL` unless the primary key is also excluded. Can be combined with `exclude_constraints`. Requires Materialize v26.47 or later.",
 		Type:        schema.TypeBool,
 		Optional:    true,
 		ForceNew:    true,
@@ -146,6 +152,10 @@ func sourceTablePostgresCreate(ctx context.Context, d *schema.ResourceData, meta
 
 	if v, ok := d.GetOk("exclude_all_constraints"); ok {
 		b.ExcludeAllConstraints(v.(bool))
+	}
+
+	if v, ok := d.GetOk("exclude_all_not_null_constraints"); ok {
+		b.ExcludeAllNotNullConstraints(v.(bool))
 	}
 
 	if err := b.Create(); err != nil {

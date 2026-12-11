@@ -17,7 +17,8 @@ resource "materialize_source_table_postgres" "postgres_table_from_source" {
   ]
 
   # Leave out upstream constraints you plan to drop in PostgreSQL. Names are
-  # case sensitive. Use exclude_all_constraints = true to leave out every one.
+  # case sensitive. Use exclude_all_constraints = true to leave out every one,
+  # or exclude_all_not_null_constraints = true to make every column nullable.
   exclude_constraints = [
     "postgres_table_name_pkey"
   ]

@@ -36,6 +36,8 @@ func TestAccSourceTablePostgres_basic(t *testing.T) {
 					resource.TestCheckResourceAttr("materialize_source_table_postgres.test_exclude_constraints", "exclude_constraints.0", "table4_pkey"),
 					testAccCheckSourceTablePostgresExists("materialize_source_table_postgres.test_exclude_all_constraints"),
 					resource.TestCheckResourceAttr("materialize_source_table_postgres.test_exclude_all_constraints", "exclude_all_constraints", "true"),
+					testAccCheckSourceTablePostgresExists("materialize_source_table_postgres.test_exclude_all_not_null_constraints"),
+					resource.TestCheckResourceAttr("materialize_source_table_postgres.test_exclude_all_not_null_constraints", "exclude_all_not_null_constraints", "true"),
 					resource.TestCheckResourceAttr("materialize_source_table_postgres.test_postgres", "upstream_schema_name", "public"),
 					resource.TestCheckResourceAttr("materialize_source_table_postgres.test_postgres", "source.#", "1"),
 					resource.TestCheckResourceAttr("materialize_source_table_postgres.test_postgres", "source.0.name", nameSpace+"_source_postgres"),
@@ -208,6 +210,23 @@ func testAccSourceTablePostgresBasicResource(nameSpace string) string {
 		upstream_schema_name  = "public"
 
 		exclude_all_constraints = true
+	}
+
+	resource "materialize_source_table_postgres" "test_exclude_all_not_null_constraints" {
+		name           = "%[1]s_table_exclude_all_not_null_constraints"
+		schema_name    = materialize_schema.test_schema.name
+		database_name  = "materialize"
+
+		source {
+			name          = materialize_source_postgres.test_source_postgres.name
+			schema_name   = materialize_schema.test_schema.name
+			database_name = "materialize"
+		}
+
+		upstream_name         = "table8"
+		upstream_schema_name  = "public"
+
+		exclude_all_not_null_constraints = true
 	}
 	`, nameSpace)
 }

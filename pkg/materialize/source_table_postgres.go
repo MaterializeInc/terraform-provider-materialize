@@ -81,10 +81,11 @@ func ScanSourceTablePostgres(conn *sqlx.DB, id string) (SourceTablePostgresParam
 // SourceTablePostgresBuilder for Postgres sources
 type SourceTablePostgresBuilder struct {
 	*SourceTableBuilder
-	textColumns           []string
-	excludeColumns        []string
-	excludeConstraints    []string
-	excludeAllConstraints bool
+	textColumns                  []string
+	excludeColumns               []string
+	excludeConstraints           []string
+	excludeAllConstraints        bool
+	excludeAllNotNullConstraints bool
 }
 
 func NewSourceTablePostgresBuilder(conn *sqlx.DB, obj MaterializeObject) *SourceTablePostgresBuilder {
@@ -113,6 +114,11 @@ func (b *SourceTablePostgresBuilder) ExcludeAllConstraints(e bool) *SourceTableP
 	return b
 }
 
+func (b *SourceTablePostgresBuilder) ExcludeAllNotNullConstraints(e bool) *SourceTablePostgresBuilder {
+	b.excludeAllNotNullConstraints = e
+	return b
+}
+
 func (b *SourceTablePostgresBuilder) Create() error {
 	return b.BaseCreate("postgres", func() string {
 		q := strings.Builder{}
@@ -137,6 +143,10 @@ func (b *SourceTablePostgresBuilder) Create() error {
 
 		if b.excludeAllConstraints {
 			options = append(options, `EXCLUDE ALL CONSTRAINTS`)
+		}
+
+		if b.excludeAllNotNullConstraints {
+			options = append(options, `EXCLUDE ALL NOT NULL CONSTRAINTS`)
 		}
 
 		if len(options) > 0 {
