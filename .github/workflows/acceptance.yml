@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - pkg/**
+      - integration/mysql/**
+      - integration/postgres/**
       - integration/sqlserver/**
       - compose.yaml
       - .github/workflows/acceptance.yml
