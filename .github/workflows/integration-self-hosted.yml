@@ -4,6 +4,8 @@ on:
     paths:
       - pkg/**
       - integration/self_hosted/**
+      - integration/mysql/**
+      - integration/postgres/**
       - integration/sqlserver/**
       - compose.yaml
       - .github/workflows/integration-self-hosted.yml
