@@ -129,6 +129,28 @@ func TestSourceTablePostgresCreateWithExcludeAllConstraints(t *testing.T) {
 	})
 }
 
+func TestSourceTablePostgresCreateWithExcludeAllNotNullConstraints(t *testing.T) {
+	withMockDb(t, func(db *sqlx.DB, mock sqlmock.Sqlmock) {
+		mock.ExpectExec(
+			`CREATE TABLE "database"."schema"."table"
+			FROM SOURCE "materialize"."public"."source"
+			\(REFERENCE "upstream_schema"."upstream_table"\)
+			WITH \(EXCLUDE CONSTRAINTS \('orders_pkey'\), EXCLUDE ALL NOT NULL CONSTRAINTS\);`,
+		).WillReturnResult(sqlmock.NewResult(1, 1))
+
+		b := NewSourceTablePostgresBuilder(db, sourceTablePostgres)
+		b.Source(IdentifierSchemaStruct{Name: "source", SchemaName: "public", DatabaseName: "materialize"})
+		b.UpstreamName("upstream_table")
+		b.UpstreamSchemaName("upstream_schema")
+		b.ExcludeConstraints([]string{"orders_pkey"})
+		b.ExcludeAllNotNullConstraints(true)
+
+		if err := b.Create(); err != nil {
+			t.Fatal(err)
+		}
+	})
+}
+
 func TestSourceTablePostgresDrop(t *testing.T) {
 	withMockDb(t, func(db *sqlx.DB, mock sqlmock.Sqlmock) {
 		mock.ExpectExec(

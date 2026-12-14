@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+* Added `exclude_all_not_null_constraints` to `materialize_source_table_postgres`, mapping to `EXCLUDE ALL NOT NULL CONSTRAINTS` on `CREATE TABLE ... FROM SOURCE` (Materialize v26.47+). Also corrected the `exclude_constraints` description, which only accepts `PRIMARY KEY` and `UNIQUE` constraint names. [#987](https://github.com/MaterializeInc/terraform-provider-materialize/pull/987)
+
 ## 0.11.15 - 2026-11-11
 
 ### Bug Fixes
