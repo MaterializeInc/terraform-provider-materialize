@@ -1,8 +1,9 @@
 [mysqld]
 server-id                = 223344
 log_bin                  = mysql-bin
-expire_logs_days         = 30
+binlog_expire_logs_seconds = 2592000
 binlog_format            = row
 binlog_row_metadata      = full
 gtid_mode                = on
 enforce-gtid-consistency = true
+loose-mysql_native_password = ON
