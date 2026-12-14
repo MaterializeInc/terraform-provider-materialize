@@ -5,6 +5,11 @@
   "postUpdateOptions": ["gomodTidy"],
   "packageRules": [
     {
+      "description": "Auto-merge non-major updates once the PR meets the branch's merge requirements. Major updates stay manual. Later rules can turn this off for a package.",
+      "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest", "digest", "lockFileMaintenance"],
+      "automerge": true
+    },
+    {
       "matchManagers": ["github-actions"],
       "matchPackageNames": ["hashicorp/terraform"],
       "extractVersion": "^v(?<version>.+)$"
