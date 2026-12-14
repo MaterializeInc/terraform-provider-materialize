@@ -1,10 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.11.16 - 2026-12-14
 
 ### Features
 
 * Added `exclude_all_not_null_constraints` to `materialize_source_table_postgres`, mapping to `EXCLUDE ALL NOT NULL CONSTRAINTS` on `CREATE TABLE ... FROM SOURCE` (Materialize v26.47+). Also corrected the `exclude_constraints` description, which only accepts `PRIMARY KEY` and `UNIQUE` constraint names. [#987](https://github.com/MaterializeInc/terraform-provider-materialize/pull/987)
+
+### Misc
+
+* Bumped `golang.org/x/crypto` to 0.60.0 [#979](https://github.com/MaterializeInc/terraform-provider-materialize/pull/979) and `golang.org/x/net` to 0.64.0 [#986](https://github.com/MaterializeInc/terraform-provider-materialize/pull/986), together with the other `golang.org/x` packages, to clear security advisories.
+* Routine dependency updates: [#982](https://github.com/MaterializeInc/terraform-provider-materialize/pull/982), [#983](https://github.com/MaterializeInc/terraform-provider-materialize/pull/983).
 
 ## 0.11.15 - 2026-11-11
 
