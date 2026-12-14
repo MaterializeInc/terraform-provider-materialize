@@ -38,6 +38,8 @@ func TestAccSourceTablePostgres_basic(t *testing.T) {
 					resource.TestCheckResourceAttr("materialize_source_table_postgres.test_exclude_all_constraints", "exclude_all_constraints", "true"),
 					testAccCheckSourceTablePostgresExists("materialize_source_table_postgres.test_exclude_all_not_null_constraints"),
 					resource.TestCheckResourceAttr("materialize_source_table_postgres.test_exclude_all_not_null_constraints", "exclude_all_not_null_constraints", "true"),
+					testAccCheckSourceTableColumnNullable("materialize_source_table_postgres.test_exclude_all_not_null_constraints", "required_field", true),
+					testAccCheckSourceTableColumnNullable("materialize_source_table_postgres.test_exclude_all_not_null_constraints", "id", false),
 					resource.TestCheckResourceAttr("materialize_source_table_postgres.test_postgres", "upstream_schema_name", "public"),
 					resource.TestCheckResourceAttr("materialize_source_table_postgres.test_postgres", "source.#", "1"),
 					resource.TestCheckResourceAttr("materialize_source_table_postgres.test_postgres", "source.0.name", nameSpace+"_source_postgres"),
@@ -223,7 +225,7 @@ func testAccSourceTablePostgresBasicResource(nameSpace string) string {
 			database_name = "materialize"
 		}
 
-		upstream_name         = "table8"
+		upstream_name         = "table7"
 		upstream_schema_name  = "public"
 
 		exclude_all_not_null_constraints = true
@@ -318,6 +320,32 @@ func testAccCheckSourceTablePostgresExists(name string) resource.TestCheckFunc {
 		}
 		_, err = materialize.ScanSourceTable(db, utils.ExtractId(r.Primary.ID))
 		return err
+	}
+}
+
+func testAccCheckSourceTableColumnNullable(name, column string, nullable bool) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		meta := testAccProvider.Meta()
+		db, _, err := utils.GetDBClientFromMeta(meta, nil)
+		if err != nil {
+			return fmt.Errorf("error getting DB client: %s", err)
+		}
+		r, ok := s.RootModule().Resources[name]
+		if !ok {
+			return fmt.Errorf("source table not found: %s", name)
+		}
+		var got bool
+		q := fmt.Sprintf(`SELECT nullable FROM mz_columns WHERE id = %s AND name = %s;`,
+			materialize.QuoteString(utils.ExtractId(r.Primary.ID)),
+			materialize.QuoteString(column),
+		)
+		if err := db.Get(&got, q); err != nil {
+			return err
+		}
+		if got != nullable {
+			return fmt.Errorf("column %s on %s: nullable is %t, want %t", column, name, got, nullable)
+		}
+		return nil
 	}
 }
 

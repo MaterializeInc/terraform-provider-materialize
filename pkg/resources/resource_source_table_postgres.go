@@ -64,7 +64,7 @@ var sourceTablePostgresSchema = map[string]*schema.Schema{
 		ForceNew:    true,
 	},
 	"exclude_all_not_null_constraints": {
-		Description: "Ingest every column as nullable, so `NOT NULL` constraints can later be dropped in PostgreSQL without stalling the source. Primary key columns stay `NOT NULL` unless the primary key is also excluded. Can be combined with `exclude_constraints`. Requires Materialize v26.47 or later.",
+		Description: "Ingest every column as nullable, so `NOT NULL` constraints can later be dropped in PostgreSQL without stalling the source. Primary key columns stay `NOT NULL` unless the primary key is also excluded. Columns in a `UNIQUE` constraint become nullable, so Materialize no longer uses that constraint as a key. Can be combined with `exclude_constraints`. Requires Materialize v26.47 or later.",
 		Type:        schema.TypeBool,
 		Optional:    true,
 		ForceNew:    true,
