@@ -8,7 +8,7 @@
 
 ### Misc
 
-* Bumped `golang.org/x/crypto` to 0.60.0 [#979](https://github.com/MaterializeInc/terraform-provider-materialize/pull/979) and `golang.org/x/net` to 0.64.0 [#986](https://github.com/MaterializeInc/terraform-provider-materialize/pull/986), together with the other `golang.org/x` packages, to clear security advisories.
+* Bumped `golang.org/x/crypto` to 0.60.0 and `golang.org/x/net` to 0.64.0, together with the other `golang.org/x` packages, to clear security advisories [#979](https://github.com/MaterializeInc/terraform-provider-materialize/pull/979), [#986](https://github.com/MaterializeInc/terraform-provider-materialize/pull/986).
 * Routine dependency updates: [#982](https://github.com/MaterializeInc/terraform-provider-materialize/pull/982), [#983](https://github.com/MaterializeInc/terraform-provider-materialize/pull/983).
 
 ## 0.11.15 - 2026-11-11
