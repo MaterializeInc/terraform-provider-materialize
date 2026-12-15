@@ -79,7 +79,7 @@ services:
 
   redpanda:
     container_name: redpanda
-    image: redpandadata/redpanda:v23.3.5
+    image: redpandadata/redpanda:v23.3.21
     depends_on:
       - postgres
     command:
@@ -121,7 +121,7 @@ services:
 
   mysql:
     container_name: mysql
-    image: mysql:8.0
+    image: mysql:8.3
     volumes:
       - ./integration/mysql/mysql.cnf:/etc/mysql/conf.d/mysql.cnf
       - ./integration/mysql:/docker-entrypoint-initdb.d
@@ -174,12 +174,12 @@ services:
       sh -c "tail -F /dev/null"
 
   test-certs:
-    image: materialize/test-certs:v0.116.0
+    image: materialize/test-certs:v0.164.2
     volumes:
       - certs:/secrets
 
   frontegg:
-    image: materialize/frontegg-mock:v0.116.0
+    image: materialize/frontegg-mock:v0.164.2
     depends_on:
       - test-certs
     ports:
