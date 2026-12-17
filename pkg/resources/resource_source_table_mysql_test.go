@@ -76,6 +76,7 @@ func TestResourceSourceTableMySQLRead(t *testing.T) {
 		r.Equal("table", d.Get("name").(string))
 		r.Equal("schema", d.Get("schema_name").(string))
 		r.Equal("database", d.Get("database_name").(string))
+		r.Equal(`"database"."schema"."table"`, d.Get("qualified_sql_name"))
 	})
 }
 
