@@ -44,9 +44,10 @@ func TestSourceTableRead(t *testing.T) {
 				},
 			},
 		},
-		"ownership_role": {Type: schema.TypeString, Optional: true},
-		"comment":        {Type: schema.TypeString, Optional: true},
-		"region":         {Type: schema.TypeString, Optional: true},
+		"qualified_sql_name": QualifiedNameSchema("table"),
+		"ownership_role":     {Type: schema.TypeString, Optional: true},
+		"comment":            {Type: schema.TypeString, Optional: true},
+		"region":             {Type: schema.TypeString, Optional: true},
 	}, inSourceTable())
 	d.SetId("aws/us-east-1:u1")
 	r.NotNil(d)
@@ -62,6 +63,7 @@ func TestSourceTableRead(t *testing.T) {
 		r.Equal("table", d.Get("name").(string))
 		r.Equal("schema", d.Get("schema_name").(string))
 		r.Equal("database", d.Get("database_name").(string))
+		r.Equal(`"database"."schema"."table"`, d.Get("qualified_sql_name"))
 		r.Equal("materialize", d.Get("ownership_role").(string))
 		r.Equal("comment", d.Get("comment").(string))
 	})

@@ -297,15 +297,7 @@ func sourceTableWebhookRead(ctx context.Context, d *schema.ResourceData, meta in
 
 	d.SetId(utils.TransformIdWithRegion(string(region), i))
 
-	if err := d.Set("name", t.TableName.String); err != nil {
-		return diag.FromErr(err)
-	}
-
-	if err := d.Set("schema_name", t.SchemaName.String); err != nil {
-		return diag.FromErr(err)
-	}
-
-	if err := d.Set("database_name", t.DatabaseName.String); err != nil {
+	if err := setSourceTableName(d, t.DatabaseName.String, t.SchemaName.String, t.TableName.String); err != nil {
 		return diag.FromErr(err)
 	}
 
