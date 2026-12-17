@@ -8,6 +8,7 @@ import (
 	"github.com/MaterializeInc/terraform-provider-materialize/pkg/testhelpers"
 	"github.com/MaterializeInc/terraform-provider-materialize/pkg/utils"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/stretchr/testify/require"
 )
 
@@ -68,14 +69,10 @@ func TestSourceTableRead(t *testing.T) {
 }
 
 func TestSourceTableUpdateRename(t *testing.T) {
-	r := require.New(t)
-	d := schema.TestResourceDataRaw(t, SourceTablePostgres().Schema, inSourceTable())
-	d.SetId("u1")
-	d.Set("name", "old_table")
-	r.NotNil(d)
+	d := sourceTableRenameData(t, SourceTablePostgres())
 
 	testhelpers.WithMockProviderMeta(t, func(db *utils.ProviderMeta, mock sqlmock.Sqlmock) {
-		mock.ExpectExec(`ALTER TABLE "database"."schema"."" RENAME TO "database"."schema"."table";`).
+		mock.ExpectExec(`ALTER TABLE "database"."schema"."old_table" RENAME TO "table";`).
 			WillReturnResult(sqlmock.NewResult(1, 1))
 
 		pp := `WHERE mz_tables.id = 'u1'`
@@ -106,4 +103,22 @@ func TestSourceTableDelete(t *testing.T) {
 			t.Fatal(err)
 		}
 	})
+}
+
+func sourceTableRenameData(t *testing.T, res *schema.Resource) *schema.ResourceData {
+	t.Helper()
+	state := &terraform.InstanceState{
+		ID: "u1",
+		Attributes: map[string]string{
+			"name":          "old_table",
+			"schema_name":   "schema",
+			"database_name": "database",
+		},
+	}
+	diff := &terraform.InstanceDiff{Attributes: map[string]*terraform.ResourceAttrDiff{
+		"name": {Old: "old_table", New: "table"},
+	}}
+	d, err := schema.InternalMap(res.Schema).Data(state, diff)
+	require.NoError(t, err)
+	return d
 }
