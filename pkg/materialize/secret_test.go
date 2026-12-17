@@ -1,10 +1,14 @@
 package materialize
 
 import (
+	"bytes"
+	"errors"
+	"log"
 	"testing"
 
 	sqlmock "github.com/DATA-DOG/go-sqlmock"
 	"github.com/jmoiron/sqlx"
+	"github.com/stretchr/testify/require"
 )
 
 // https://materialize.com/docs/sql/create-secret/
@@ -92,5 +96,24 @@ func TestSecretDrop(t *testing.T) {
 		if err := NewSecretBuilder(db, secret).Drop(); err != nil {
 			t.Fatal(err)
 		}
+	})
+}
+
+func TestSecretErrorsDoNotLogValues(t *testing.T) {
+	var logs bytes.Buffer
+	defer log.SetOutput(log.Writer())
+	log.SetOutput(&logs)
+
+	withMockDb(t, func(db *sqlx.DB, mock sqlmock.Sqlmock) {
+		err := errors.New("permission denied")
+		mock.ExpectExec("CREATE SECRET").WillReturnError(err)
+		mock.ExpectExec("ALTER SECRET").WillReturnError(err)
+
+		b := NewSecretBuilder(db, secret)
+		require.ErrorIs(t, b.Value("test-create-value").Create(), err)
+		require.ErrorIs(t, b.UpdateValue("test-update-value"), err)
+		require.NoError(t, mock.ExpectationsWereMet())
+		require.NotContains(t, logs.String(), "test-create-value")
+		require.NotContains(t, logs.String(), "test-update-value")
 	})
 }
