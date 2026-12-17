@@ -67,6 +67,12 @@ func TestResourceGrantDatabaseCreateEmail(t *testing.T) {
 		mock.ExpectExec(
 			`GRANT CREATE ON DATABASE "materialize" TO "joe@materialize.com";`,
 		).WillReturnResult(sqlmock.NewResult(1, 1))
+		testhelpers.MockRoleScan(mock, `WHERE mz_roles.name = 'joe@materialize.com'`)
+		testhelpers.MockDatabaseScan(mock, `WHERE mz_databases.name = 'materialize'`)
+		testhelpers.MockDatabaseScan(mock, `WHERE mz_databases.id = 'u1'`)
+
+		r.Empty(grantDatabaseCreate(context.TODO(), d, db))
+		r.Equal("aws/us-east-1:GRANT|DATABASE|u1|u1|CREATE", d.Id())
 	})
 }
 
