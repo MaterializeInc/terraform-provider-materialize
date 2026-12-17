@@ -228,10 +228,6 @@ func TestGrantImport(t *testing.T) {
 				r := tc.resource
 				d := r.Data(nil)
 				d.SetId(id)
-				states, err := r.Importer.StateContext(t.Context(), d, db)
-				require.NoError(t, err)
-				require.Len(t, states, 1)
-				d = states[0]
 				tc.scan(mock, "WHERE "+tc.catalog+".id = 'u1'")
 				parts := strings.Split(tc.id, "|")
 				cfg := tc.names
@@ -241,7 +237,16 @@ func TestGrantImport(t *testing.T) {
 					testhelpers.MockRoleScan(mock, "WHERE mz_roles.id = '"+parts[2]+"'")
 					cfg["role_name"] = "joe"
 				}
-				state, diags := r.RefreshWithoutUpgrade(t.Context(), d.State(), db)
+				states, err := r.Importer.StateContext(t.Context(), d, db)
+				require.NoError(t, err)
+				require.Len(t, states, 1)
+				imported := states[0].State()
+				for field, value := range cfg {
+					require.Equal(t, value, imported.Attributes[field], field)
+				}
+
+				tc.scan(mock, "WHERE "+tc.catalog+".id = 'u1'")
+				state, diags := r.RefreshWithoutUpgrade(t.Context(), imported, db)
 				require.Empty(t, diags)
 				require.NotNil(t, state)
 				require.Equal(t, id, state.ID)
@@ -261,8 +266,50 @@ func TestGrantImportMissingPrivilege(t *testing.T) {
 		d := r.Data(nil)
 		d.SetId("aws/us-east-1:GRANT|TABLE|u1|u8|DELETE")
 		testhelpers.MockTableScan(mock, "WHERE mz_tables.id = 'u1'")
+		_, err := r.Importer.StateContext(t.Context(), d, db)
+		require.ErrorContains(t, err, "DELETE")
+		require.NoError(t, mock.ExpectationsWereMet())
+	})
+}
+
+func TestGrantImportRejectsWrongObjectType(t *testing.T) {
+	r := GrantSchema()
+	d := r.Data(nil)
+	d.SetId("aws/us-east-1:GRANT|DATABASE|u1|u1|USAGE")
+	_, err := r.Importer.StateContext(t.Context(), d, nil)
+	require.ErrorContains(t, err, "expected SCHEMA")
+	require.ErrorContains(t, err, "DATABASE")
+}
+
+func TestGrantImportRejectsMalformedID(t *testing.T) {
+	r := GrantTable()
+	for _, id := range []string{
+		"GRANT|TABLE|u1|u8",
+		"GRANT|TABLE||u8|SELECT",
+		"GRANT|TABLE|u1||SELECT",
+		"GRANT|TABLE|u1|u8|",
+		"aws/us-east-1:OTHER|TABLE|u1|u8|SELECT",
+		":GRANT|TABLE|u1|u8|SELECT",
+	} {
+		d := r.Data(nil)
+		d.SetId(id)
+		_, err := r.Importer.StateContext(t.Context(), d, nil)
+		require.ErrorContains(t, err, "invalid grant ID", id)
+	}
+}
+
+func TestGrantRefreshUsesPrivilegeFromState(t *testing.T) {
+	testhelpers.WithMockProviderMeta(t, func(db *utils.ProviderMeta, mock sqlmock.Sqlmock) {
+		r := GrantTable()
+		d := schema.TestResourceDataRaw(t, r.Schema, map[string]interface{}{
+			"table_name": "table", "database_name": "database", "schema_name": "schema",
+			"role_name": "joe", "privilege": "SELECT",
+		})
+		id := "aws/us-east-1:GRANT|TABLE|u1|u8|"
+		d.SetId(id)
+		testhelpers.MockTableScan(mock, "WHERE mz_tables.id = 'u1'")
 		require.Empty(t, r.ReadContext(t.Context(), d, db))
-		require.Empty(t, d.Id())
+		require.Equal(t, id, d.Id())
 		require.NoError(t, mock.ExpectationsWereMet())
 	})
 }

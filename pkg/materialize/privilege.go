@@ -188,7 +188,10 @@ func (b *PrivilegeBuilder) GrantKey(region, objectId, roleId, privilege string) 
 
 func ScanPrivileges(conn *sqlx.DB, objectType EntityType, objectId string) ([]string, error) {
 	obj, err := ScanGrantObject(conn, objectType, objectId)
-	return obj.Privileges, err
+	if err != nil {
+		return []string{}, err
+	}
+	return obj.Privileges, nil
 }
 
 type GrantObject struct {
@@ -235,6 +238,6 @@ func ScanGrantObject(conn *sqlx.DB, objectType EntityType, objectId string) (Gra
 		o, err := ScanNetworkPolicy(conn, objectId)
 		return GrantObject{Name: o.PolicyName.String, Privileges: o.Privileges}, err
 	default:
-		return GrantObject{}, fmt.Errorf("unsupported grant object type %q", objectType)
+		return GrantObject{}, nil
 	}
 }
