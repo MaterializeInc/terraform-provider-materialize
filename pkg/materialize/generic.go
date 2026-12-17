@@ -3,7 +3,6 @@ package materialize
 import (
 	"errors"
 	"fmt"
-	"log"
 	"strings"
 
 	"github.com/jackc/pgx/v5/pgconn"
@@ -57,7 +56,6 @@ func (b *Builder) exec(statement string) error {
 
 	_, err := b.conn.Exec(statement)
 	if err != nil {
-		log.Printf("[DEBUG] error executing: %s", statement)
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) {
 			msg := fmt.Sprintf("%s: %s", pgErr.Severity, pgErr.Message)
