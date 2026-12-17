@@ -9,6 +9,7 @@ import (
 	"github.com/MaterializeInc/terraform-provider-materialize/pkg/testhelpers"
 	"github.com/MaterializeInc/terraform-provider-materialize/pkg/utils"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/stretchr/testify/require"
 )
 
@@ -164,4 +165,29 @@ func TestScimGroupUsersDeleteGoneSucceeds(t *testing.T) {
 	d := scimGroupUsersData(t)
 	r.False(scimGroupUsersDelete(context.TODO(), d, fronteggMeta(srv)).HasError())
 	r.Empty(d.Id())
+}
+
+func TestScimGroupUsersReplacement(t *testing.T) {
+	r := SCIM2GroupUsers()
+	d := schema.TestResourceDataRaw(t, r.Schema, map[string]interface{}{
+		"group_id": "group-a", "users": []interface{}{"user1"},
+	})
+	d.SetId("group-a")
+
+	for _, tc := range []struct {
+		group, user string
+		replace     bool
+	}{
+		{"group-b", "user1", true},
+		{"group-a", "user2", false},
+	} {
+		cfg := terraform.NewResourceConfigRaw(map[string]interface{}{
+			"group_id": tc.group, "users": []interface{}{tc.user},
+		})
+		diff, err := r.Diff(t.Context(), d.State(), cfg, nil)
+		require.NoError(t, err)
+		require.NotNil(t, diff)
+		require.False(t, diff.Empty())
+		require.Equal(t, tc.replace, diff.RequiresNew(), "group %s, user %s", tc.group, tc.user)
+	}
 }

@@ -16,6 +16,7 @@ var ScimGroupUsersSchema = map[string]*schema.Schema{
 	"group_id": {
 		Type:        schema.TypeString,
 		Required:    true,
+		ForceNew:    true,
 		Description: "The ID of the SCIM group.",
 	},
 	"users": {
