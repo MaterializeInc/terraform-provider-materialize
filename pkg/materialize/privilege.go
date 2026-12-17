@@ -187,69 +187,54 @@ func (b *PrivilegeBuilder) GrantKey(region, objectId, roleId, privilege string) 
 }
 
 func ScanPrivileges(conn *sqlx.DB, objectType EntityType, objectId string) ([]string, error) {
-	var p []string
-	var e error
+	obj, err := ScanGrantObject(conn, objectType, objectId)
+	return obj.Privileges, err
+}
 
+type GrantObject struct {
+	Name         string
+	SchemaName   string
+	DatabaseName string
+	Privileges   []string
+}
+
+// ScanGrantObject keeps the names needed for import from the same row as the ACL.
+func ScanGrantObject(conn *sqlx.DB, objectType EntityType, objectId string) (GrantObject, error) {
 	switch objectType {
 	case Database:
-		params, err := ScanDatabase(conn, objectId)
-		p = params.Privileges
-		e = err
-
+		o, err := ScanDatabase(conn, objectId)
+		return GrantObject{Name: o.DatabaseName.String, Privileges: o.Privileges}, err
 	case Schema:
-		params, err := ScanSchema(conn, objectId, false)
-		p = params.Privileges
-		e = err
-
+		o, err := ScanSchema(conn, objectId, false)
+		return GrantObject{Name: o.SchemaName.String, DatabaseName: o.DatabaseName.String, Privileges: o.Privileges}, err
 	case Table:
-		params, err := ScanTable(conn, objectId)
-		p = params.Privileges
-		e = err
-
+		o, err := ScanTable(conn, objectId)
+		return GrantObject{Name: o.TableName.String, SchemaName: o.SchemaName.String, DatabaseName: o.DatabaseName.String, Privileges: o.Privileges}, err
 	case View:
-		params, err := ScanView(conn, objectId)
-		p = params.Privileges
-		e = err
-
+		o, err := ScanView(conn, objectId)
+		return GrantObject{Name: o.ViewName.String, SchemaName: o.SchemaName.String, DatabaseName: o.DatabaseName.String, Privileges: o.Privileges}, err
 	case MaterializedView:
-		params, err := ScanMaterializedView(conn, objectId)
-		p = params.Privileges
-		e = err
-
+		o, err := ScanMaterializedView(conn, objectId)
+		return GrantObject{Name: o.MaterializedViewName.String, SchemaName: o.SchemaName.String, DatabaseName: o.DatabaseName.String, Privileges: o.Privileges}, err
 	case BaseType:
-		params, err := ScanType(conn, objectId)
-		p = params.Privileges
-		e = err
-
+		o, err := ScanType(conn, objectId)
+		return GrantObject{Name: o.TypeName.String, SchemaName: o.SchemaName.String, DatabaseName: o.DatabaseName.String, Privileges: o.Privileges}, err
 	case BaseSource:
-		params, err := ScanSource(conn, objectId)
-		p = params.Privileges
-		e = err
-
+		o, err := ScanSource(conn, objectId)
+		return GrantObject{Name: o.SourceName.String, SchemaName: o.SchemaName.String, DatabaseName: o.DatabaseName.String, Privileges: o.Privileges}, err
 	case BaseConnection:
-		params, err := ScanConnection(conn, objectId)
-		p = params.Privileges
-		e = err
-
+		o, err := ScanConnection(conn, objectId)
+		return GrantObject{Name: o.ConnectionName.String, SchemaName: o.SchemaName.String, DatabaseName: o.DatabaseName.String, Privileges: o.Privileges}, err
 	case Secret:
-		params, err := ScanSecret(conn, objectId)
-		p = params.Privileges
-		e = err
-
+		o, err := ScanSecret(conn, objectId)
+		return GrantObject{Name: o.SecretName.String, SchemaName: o.SchemaName.String, DatabaseName: o.DatabaseName.String, Privileges: o.Privileges}, err
 	case Cluster:
-		params, err := ScanCluster(conn, objectId, false)
-		p = params.Privileges
-		e = err
-
+		o, err := ScanCluster(conn, objectId, false)
+		return GrantObject{Name: o.ClusterName.String, Privileges: o.Privileges}, err
 	case NetworkPolicy:
-		params, err := ScanNetworkPolicy(conn, objectId)
-		p = params.Privileges
-		e = err
+		o, err := ScanNetworkPolicy(conn, objectId)
+		return GrantObject{Name: o.PolicyName.String, Privileges: o.Privileges}, err
+	default:
+		return GrantObject{}, fmt.Errorf("unsupported grant object type %q", objectType)
 	}
-
-	if e != nil {
-		return []string{}, e
-	}
-
-	return p, nil
 }

@@ -38,6 +38,11 @@ func TestAccGrantTable_basic(t *testing.T) {
 					resource.TestCheckResourceAttr("materialize_table_grant.table_grant", "database_name", databaseName),
 				),
 			},
+			{
+				ResourceName:      "materialize_table_grant.table_grant",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
 		},
 	})
 }

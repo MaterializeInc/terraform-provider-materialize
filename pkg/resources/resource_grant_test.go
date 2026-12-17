@@ -2,12 +2,14 @@ package resources
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	sqlmock "github.com/DATA-DOG/go-sqlmock"
 	"github.com/MaterializeInc/terraform-provider-materialize/pkg/testhelpers"
 	"github.com/MaterializeInc/terraform-provider-materialize/pkg/utils"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/stretchr/testify/require"
 )
 
@@ -194,5 +196,73 @@ func TestResourceGrantPrivilegeReadClusterSwappedWithoutGrant(t *testing.T) {
 		}
 
 		r.Empty(d.Id(), "a grant absent from the swapped-in cluster should be removed from state")
+	})
+}
+
+func TestGrantImport(t *testing.T) {
+	scoped := func(field, name string) map[string]interface{} {
+		return map[string]interface{}{field: name, "schema_name": "schema", "database_name": "database"}
+	}
+
+	for _, tc := range []struct {
+		id       string
+		resource *schema.Resource
+		scan     func(sqlmock.Sqlmock, string)
+		catalog  string
+		names    map[string]interface{}
+	}{
+		{"CLUSTER|u1|p|USAGE", GrantCluster(), testhelpers.MockClusterScan, "mz_clusters", map[string]interface{}{"cluster_name": "cluster"}},
+		{"DATABASE|u1|u1|CREATE", GrantDatabase(), testhelpers.MockDatabaseScan, "mz_databases", map[string]interface{}{"database_name": "database"}},
+		{"SCHEMA|u1|u1|USAGE", GrantSchema(), testhelpers.MockSchemaScan, "mz_schemas", map[string]interface{}{"schema_name": "schema", "database_name": "database"}},
+		{"TABLE|u1|u8|SELECT", GrantTable(), testhelpers.MockTableScan, "mz_tables", scoped("table_name", "table")},
+		{"VIEW|u1|u8|SELECT", GrantView(), testhelpers.MockViewScan, "mz_views", scoped("view_name", "view")},
+		{"MATERIALIZED VIEW|u1|u8|SELECT", GrantMaterializedView(), testhelpers.MockMaterializeViewScan, "mz_materialized_views", scoped("materialized_view_name", "view")},
+		{"SOURCE|u1|u8|SELECT", GrantSource(), testhelpers.MockSourceScan, "mz_sources", scoped("source_name", "source")},
+		{"CONNECTION|u1|u1|USAGE", GrantConnection(), testhelpers.MockConnectionScan, "mz_connections", scoped("connection_name", "connection")},
+		{"TYPE|u1|u1|USAGE", GrantType(), testhelpers.MockTypeScan, "mz_types", scoped("type_name", "type")},
+		{"SECRET|u1|u1|USAGE", GrantSecret(), testhelpers.MockSecretScan, "mz_secrets", scoped("secret_name", "secret")},
+	} {
+		t.Run(tc.id, func(t *testing.T) {
+			testhelpers.WithMockProviderMeta(t, func(db *utils.ProviderMeta, mock sqlmock.Sqlmock) {
+				id := "aws/us-east-1:GRANT|" + tc.id
+				r := tc.resource
+				d := r.Data(nil)
+				d.SetId(id)
+				states, err := r.Importer.StateContext(t.Context(), d, db)
+				require.NoError(t, err)
+				require.Len(t, states, 1)
+				d = states[0]
+				tc.scan(mock, "WHERE "+tc.catalog+".id = 'u1'")
+				parts := strings.Split(tc.id, "|")
+				cfg := tc.names
+				cfg["privilege"] = parts[3]
+				cfg["role_name"] = "PUBLIC"
+				if parts[2] != "p" {
+					testhelpers.MockRoleScan(mock, "WHERE mz_roles.id = '"+parts[2]+"'")
+					cfg["role_name"] = "joe"
+				}
+				state, diags := r.RefreshWithoutUpgrade(t.Context(), d.State(), db)
+				require.Empty(t, diags)
+				require.NotNil(t, state)
+				require.Equal(t, id, state.ID)
+				require.Equal(t, "aws/us-east-1", state.Attributes["region"])
+				require.NoError(t, mock.ExpectationsWereMet())
+				diff, err := r.Diff(t.Context(), state, terraform.NewResourceConfigRaw(cfg), nil)
+				require.NoError(t, err)
+				require.True(t, diff == nil || diff.Empty(), "unexpected diff after import: %v", diff)
+			})
+		})
+	}
+}
+
+func TestGrantImportMissingPrivilege(t *testing.T) {
+	testhelpers.WithMockProviderMeta(t, func(db *utils.ProviderMeta, mock sqlmock.Sqlmock) {
+		r := GrantTable()
+		d := r.Data(nil)
+		d.SetId("aws/us-east-1:GRANT|TABLE|u1|u8|DELETE")
+		testhelpers.MockTableScan(mock, "WHERE mz_tables.id = 'u1'")
+		require.Empty(t, r.ReadContext(t.Context(), d, db))
+		require.Empty(t, d.Id())
+		require.NoError(t, mock.ExpectationsWereMet())
 	})
 }

@@ -19,12 +19,13 @@ type GrantPrivilegeKey struct {
 	objectType string
 	objectId   string
 	roleId     string
+	privilege  string
 }
 
 func parsePrivilegeKey(id string) (GrantPrivilegeKey, error) {
 	ie := strings.Split(id, "|")
 
-	if len(ie) != 5 {
+	if len(ie) != 5 || ie[2] == "" || ie[3] == "" || ie[4] == "" {
 		return GrantPrivilegeKey{}, fmt.Errorf("%s cannot be parsed correctly", id)
 	}
 
@@ -32,6 +33,7 @@ func parsePrivilegeKey(id string) (GrantPrivilegeKey, error) {
 		objectType: ie[1],
 		objectId:   ie[2],
 		roleId:     ie[3],
+		privilege:  ie[4],
 	}, nil
 }
 
@@ -50,7 +52,7 @@ func grantRead(ctx context.Context, d *schema.ResourceData, meta interface{}) di
 		return nil
 	}
 
-	p, err := materialize.ScanPrivileges(metaDb, materialize.EntityType(key.objectType), key.objectId)
+	obj, err := materialize.ScanGrantObject(metaDb, materialize.EntityType(key.objectType), key.objectId)
 	if errors.Is(err, sql.ErrNoRows) && materialize.EntityType(key.objectType) == materialize.Cluster {
 		// A swapped cluster leaves a dropped id in state, re-resolve it from the configured
 		// name. cluster_name is absent when a cluster id was imported into another grant
@@ -66,7 +68,7 @@ func grantRead(ctx context.Context, d *schema.ResourceData, meta interface{}) di
 				ie := strings.Split(i, "|")
 				ie[2] = key.objectId
 				i = strings.Join(ie, "|")
-				p, err = materialize.ScanPrivileges(metaDb, materialize.Cluster, key.objectId)
+				obj, err = materialize.ScanGrantObject(metaDb, materialize.Cluster, key.objectId)
 			}
 		}
 	}
@@ -78,16 +80,41 @@ func grantRead(ctx context.Context, d *schema.ResourceData, meta interface{}) di
 		return diag.FromErr(err)
 	}
 
-	privilegeMap, err := materialize.MapGrantPrivileges(p)
+	privilegeMap, err := materialize.MapGrantPrivileges(obj.Privileges)
 	if err != nil {
 		return diag.FromErr(err)
 	}
 	privilege := d.Get("privilege").(string)
+	importing := privilege == ""
+	if importing {
+		privilege = key.privilege
+	}
 	if !slices.Contains(privilegeMap[key.roleId], privilege) {
 		log.Printf("[DEBUG] %s object does not contain privilege %s", i, privilege)
 		// Remove id from state
 		d.SetId("")
 		return nil
+	}
+
+	// Passthrough imports start with just the grant ID.
+	if importing {
+		role, err := materialize.RoleName(metaDb, key.roleId)
+		if err != nil {
+			return diag.FromErr(err)
+		}
+		nameField := strings.ReplaceAll(strings.ToLower(key.objectType), " ", "_") + "_name"
+		fields := map[string]string{"role_name": role, "privilege": key.privilege, nameField: obj.Name}
+		if obj.SchemaName != "" {
+			fields["schema_name"] = obj.SchemaName
+		}
+		if obj.DatabaseName != "" {
+			fields["database_name"] = obj.DatabaseName
+		}
+		for field, value := range fields {
+			if err := d.Set(field, value); err != nil {
+				return diag.FromErr(err)
+			}
+		}
 	}
 
 	d.SetId(utils.TransformIdWithRegion(string(region), i))
