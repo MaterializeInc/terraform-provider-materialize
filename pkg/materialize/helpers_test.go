@@ -21,4 +21,5 @@ func withMockDb(t *testing.T, f func(*sqlx.DB, sqlmock.Sqlmock)) {
 	mock.MatchExpectationsInOrder(true)
 
 	f(dbx, mock)
+	r.NoError(mock.ExpectationsWereMet())
 }

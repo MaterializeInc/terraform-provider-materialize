@@ -314,13 +314,6 @@ func MockSourceReferenceScan(mock sqlmock.Sqlmock, predicate string) {
 	mock.ExpectQuery(q).WillReturnRows(ir)
 }
 
-func MockSubsourceScan(mock sqlmock.Sqlmock, predicate string) {
-	q := mockQueryBuilder(materialize.DependencyQuery.Statement(), predicate, "")
-	ir := mock.NewRows([]string{"object_id", "referenced_object_id", "object_name", "schema_name", "database_name", "type", "filter_id", "source_type"}).
-		AddRow("u1", "u2", "object", "schema", "database", "source", "u1", "object")
-	mock.ExpectQuery(q).WillReturnRows(ir)
-}
-
 // MockPosgresSubsourceScan mocks the scan of a postgres source
 func MockPosgresSubsourceScan(mock sqlmock.Sqlmock, predicate string) {
 	q := mockQueryBuilder(materialize.PostgresSubsourceQuery.Statement(), predicate, "")
