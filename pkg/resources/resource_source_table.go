@@ -12,6 +12,19 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
+func setSourceTableName(d *schema.ResourceData, databaseName, schemaName, tableName string) error {
+	if err := d.Set("name", tableName); err != nil {
+		return err
+	}
+	if err := d.Set("schema_name", schemaName); err != nil {
+		return err
+	}
+	if err := d.Set("database_name", databaseName); err != nil {
+		return err
+	}
+	return d.Set("qualified_sql_name", materialize.QualifiedName(databaseName, schemaName, tableName))
+}
+
 func sourceTableRead(ctx context.Context, d *schema.ResourceData, meta interface{}) diag.Diagnostics {
 	i := d.Id()
 
@@ -30,15 +43,7 @@ func sourceTableRead(ctx context.Context, d *schema.ResourceData, meta interface
 
 	d.SetId(utils.TransformIdWithRegion(string(region), i))
 
-	if err := d.Set("name", t.TableName.String); err != nil {
-		return diag.FromErr(err)
-	}
-
-	if err := d.Set("schema_name", t.SchemaName.String); err != nil {
-		return diag.FromErr(err)
-	}
-
-	if err := d.Set("database_name", t.DatabaseName.String); err != nil {
+	if err := setSourceTableName(d, t.DatabaseName.String, t.SchemaName.String, t.TableName.String); err != nil {
 		return diag.FromErr(err)
 	}
 
