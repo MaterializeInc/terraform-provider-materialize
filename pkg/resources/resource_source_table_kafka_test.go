@@ -109,14 +109,10 @@ func TestResourceSourceTableKafkaRead(t *testing.T) {
 }
 
 func TestResourceSourceTableKafkaUpdate(t *testing.T) {
-	r := require.New(t)
-	d := schema.TestResourceDataRaw(t, SourceTableKafka().Schema, inSourceTableKafka())
-	d.SetId("u1")
-	d.Set("name", "old_table")
-	r.NotNil(d)
+	d := sourceTableRenameData(t, SourceTableKafka())
 
 	testhelpers.WithMockProviderMeta(t, func(db *utils.ProviderMeta, mock sqlmock.Sqlmock) {
-		mock.ExpectExec(`ALTER TABLE "database"."schema"."" RENAME TO "database"."schema"."table"`).WillReturnResult(sqlmock.NewResult(1, 1))
+		mock.ExpectExec(`ALTER TABLE "database"."schema"."old_table" RENAME TO "table";`).WillReturnResult(sqlmock.NewResult(1, 1))
 
 		// Query Params
 		pp := `WHERE mz_tables.id = 'u1'`
