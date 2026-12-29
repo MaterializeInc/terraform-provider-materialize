@@ -31,7 +31,7 @@ resource "materialize_source_table_mysql" "mysql_table_from_source" {
     "updated_at"
   ]
 
-  ignore_columns = ["about"]
+  exclude_columns = ["about"]
 }
 ```
 
