@@ -49,7 +49,7 @@ func TestAccSourceTableWebhook_update(t *testing.T) {
 		CheckDestroy:      nil,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccSourceTableWebhookResource(nameSpace, "mz_system", ""),
+				Config: testAccSourceTableWebhookResource(nameSpace, nameSpace+"_table", "mz_system", ""),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheckSourceTableWebhookExists("materialize_source_table_webhook.test"),
 					resource.TestCheckResourceAttr("materialize_source_table_webhook.test", "name", nameSpace+"_table"),
@@ -59,10 +59,10 @@ func TestAccSourceTableWebhook_update(t *testing.T) {
 				),
 			},
 			{
-				Config: testAccSourceTableWebhookResource(nameSpace, nameSpace+"_role", "Updated comment"),
+				Config: testAccSourceTableWebhookResource(nameSpace, nameSpace+"_table_renamed", nameSpace+"_role", "Updated comment"),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheckSourceTableWebhookExists("materialize_source_table_webhook.test"),
-					resource.TestCheckResourceAttr("materialize_source_table_webhook.test", "name", nameSpace+"_table"),
+					resource.TestCheckResourceAttr("materialize_source_table_webhook.test", "name", nameSpace+"_table_renamed"),
 					resource.TestCheckResourceAttr("materialize_source_table_webhook.test", "ownership_role", nameSpace+"_role"),
 					resource.TestCheckResourceAttr("materialize_source_table_webhook.test", "comment", "Updated comment"),
 				),
@@ -79,7 +79,7 @@ func TestAccSourceTableWebhook_disappears(t *testing.T) {
 		CheckDestroy:      testAccCheckAllSourceTableWebhookDestroyed,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccSourceTableWebhookResource(nameSpace, "mz_system", ""),
+				Config: testAccSourceTableWebhookResource(nameSpace, nameSpace+"_table", "mz_system", ""),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheckSourceTableWebhookExists("materialize_source_table_webhook.test"),
 					testAccCheckObjectDisappears(
@@ -119,14 +119,14 @@ func testAccSourceTableWebhookBasicResource(nameSpace string) string {
 	`, nameSpace)
 }
 
-func testAccSourceTableWebhookResource(nameSpace, ownershipRole, comment string) string {
+func testAccSourceTableWebhookResource(nameSpace, tableName, ownershipRole, comment string) string {
 	return fmt.Sprintf(`
 	resource "materialize_role" "test_role" {
 		name = "%[1]s_role"
 	}
 
 	resource "materialize_source_table_webhook" "test" {
-		name           = "%[1]s_table"
+		name           = "%[2]s"
 		schema_name    = "public"
 		database_name  = "materialize"
 		body_format    = "JSON"
@@ -140,12 +140,12 @@ func testAccSourceTableWebhookResource(nameSpace, ownershipRole, comment string)
 			alias = "bytes"
 		}
 		check_expression = "bytes IS NOT NULL"
-		ownership_role   = "%[2]s"
-		comment          = "%[3]s"
+		ownership_role   = "%[3]s"
+		comment          = "%[4]s"
 
 		depends_on = [materialize_role.test_role]
 	}
-	`, nameSpace, ownershipRole, comment)
+	`, nameSpace, tableName, ownershipRole, comment)
 }
 
 func testAccCheckSourceTableWebhookExists(name string) resource.TestCheckFunc {
