@@ -131,10 +131,7 @@ func (b *SourceTableWebhookBuilder) Drop() error {
 }
 
 func (b *SourceTableWebhookBuilder) Rename(newName string) error {
-	oldName := b.QualifiedName()
-	b.tableName = newName
-	newName = b.QualifiedName()
-	return b.ddl.rename(oldName, newName)
+	return b.ddl.rename(b.QualifiedName(), QualifiedName(newName))
 }
 
 // Create creates the webhook source table

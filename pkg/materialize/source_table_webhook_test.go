@@ -184,7 +184,7 @@ func TestSourceTableWebhookCreateRudderstack(t *testing.T) {
 func TestSourceTableWebhookRename(t *testing.T) {
 	withMockDb(t, func(db *sqlx.DB, mock sqlmock.Sqlmock) {
 		mock.ExpectExec(
-			`ALTER TABLE "database"."schema"."webhook_table" RENAME TO "database"."schema"."new_webhook_table";`,
+			`ALTER TABLE "database"."schema"."webhook_table" RENAME TO "new_webhook_table";`,
 		).WillReturnResult(sqlmock.NewResult(1, 1))
 
 		b := NewSourceTableWebhookBuilder(db, sourceTableWebhook)

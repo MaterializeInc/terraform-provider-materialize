@@ -33,7 +33,7 @@ func TestSourceTablePostgresCreate(t *testing.T) {
 func TestSourceTablePostgresRename(t *testing.T) {
 	withMockDb(t, func(db *sqlx.DB, mock sqlmock.Sqlmock) {
 		mock.ExpectExec(
-			`ALTER TABLE "database"."schema"."table" RENAME TO "database"."schema"."new_table";`,
+			`ALTER TABLE "database"."schema"."table" RENAME TO "new_table";`,
 		).WillReturnResult(sqlmock.NewResult(1, 1))
 
 		b := NewSourceTablePostgresBuilder(db, sourceTablePostgres)

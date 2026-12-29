@@ -48,11 +48,11 @@ func TestSourceTableBuilderUpstreamSchemaName(t *testing.T) {
 func TestSourceTableBuilderRename(t *testing.T) {
 	withMockDb(t, func(db *sqlx.DB, mock sqlmock.Sqlmock) {
 		mock.ExpectExec(
-			`ALTER TABLE "database"."schema"."table" RENAME TO "database"."schema"."new_table";`,
+			`ALTER TABLE "database"."schema"."table" RENAME TO "new""table";`,
 		).WillReturnResult(sqlmock.NewResult(1, 1))
 
 		b := NewSourceTableBuilder(db, sourceTable)
-		if err := b.Rename("new_table"); err != nil {
+		if err := b.Rename(`new"table`); err != nil {
 			t.Fatal(err)
 		}
 	})

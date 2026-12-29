@@ -142,10 +142,7 @@ func (b *SourceTableBuilder) UpstreamSchemaName(n string) *SourceTableBuilder {
 }
 
 func (b *SourceTableBuilder) Rename(newName string) error {
-	oldName := b.QualifiedName()
-	b.tableName = newName
-	newName = b.QualifiedName()
-	return b.ddl.rename(oldName, newName)
+	return b.ddl.rename(b.QualifiedName(), QualifiedName(newName))
 }
 
 func (b *SourceTableBuilder) Drop() error {
