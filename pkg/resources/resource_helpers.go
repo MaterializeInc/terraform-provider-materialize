@@ -178,6 +178,19 @@ func createDefaultPrivilegeGrant(ctx context.Context, d *schema.ResourceData, me
 
 	b := materialize.NewDefaultPrivilegeBuilder(metaDb, objectType, granteeName, targetName, privilege)
 
+	// Scope the default privilege to a database and/or schema when the
+	// resource defines those fields and they are set
+	var database, schemaName string
+	if v, ok := d.GetOk("database_name"); ok && v.(string) != "" {
+		database = v.(string)
+		b.DatabaseName(database)
+	}
+
+	if v, ok := d.GetOk("schema_name"); ok && v.(string) != "" {
+		schemaName = v.(string)
+		b.SchemaName(schemaName)
+	}
+
 	// create resource
 	if err := b.Grant(); err != nil {
 		return diag.FromErr(err)
@@ -194,7 +207,22 @@ func createDefaultPrivilegeGrant(ctx context.Context, d *schema.ResourceData, me
 		return diag.FromErr(err)
 	}
 
-	key := b.GrantKey(string(region), string(objectType), gId, tId, "", "", privilege)
+	var dId, sId string
+	if database != "" {
+		dId, err = materialize.DatabaseId(metaDb, materialize.MaterializeObject{Name: database})
+		if err != nil {
+			return diag.FromErr(err)
+		}
+	}
+
+	if schemaName != "" {
+		sId, err = materialize.SchemaId(metaDb, materialize.MaterializeObject{Name: schemaName, DatabaseName: database})
+		if err != nil {
+			return diag.FromErr(err)
+		}
+	}
+
+	key := b.GrantKey(string(region), string(objectType), gId, tId, dId, sId, privilege)
 	d.SetId(key)
 
 	return grantDefaultPrivilegeRead(ctx, d, meta)
@@ -213,6 +241,16 @@ func revokeDefaultPrivilegeGrant(d *schema.ResourceData, meta interface{}, objec
 	}
 
 	b := materialize.NewDefaultPrivilegeBuilder(metaDb, objectType, granteeName, targetName, privilege)
+
+	// Match the scope the privilege was granted with, otherwise the REVOKE
+	// targets the wrong (unscoped) default privilege
+	if v, ok := d.GetOk("database_name"); ok && v.(string) != "" {
+		b.DatabaseName(v.(string))
+	}
+
+	if v, ok := d.GetOk("schema_name"); ok && v.(string) != "" {
+		b.SchemaName(v.(string))
+	}
 
 	if err := b.Revoke(); err != nil {
 		return diag.FromErr(err)

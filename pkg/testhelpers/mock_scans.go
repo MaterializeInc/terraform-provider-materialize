@@ -165,6 +165,25 @@ func MockDefaultPrivilegeScan(mock sqlmock.Sqlmock, predicate, objectType string
 	mock.ExpectQuery(q).WillReturnRows(ir)
 }
 
+// MockDefaultPrivilegeScanScoped mocks a default privilege lookup for a
+// privilege that was scoped to a database and/or schema at grant time.
+func MockDefaultPrivilegeScanScoped(mock sqlmock.Sqlmock, predicate, objectType, databaseId, schemaId string) {
+	q := mockQueryBuilder(materialize.DefaultPrivilegeQuery.Statement(), predicate, "")
+
+	ir := mock.NewRows([]string{"object_type", "grantee_id", "grantee_name", "target_id", "target_name", "database_id", "schema_id", "privileges"}).
+		AddRow(objectType, "u1", "grantee", "u1", "target", nullString(databaseId), nullString(schemaId), "U")
+	mock.ExpectQuery(q).WillReturnRows(ir)
+}
+
+// nullString converts an empty string to a SQL NULL so mock rows mirror the
+// nullable database_id and schema_id columns of mz_default_privileges.
+func nullString(s string) interface{} {
+	if s == "" {
+		return nil
+	}
+	return s
+}
+
 func MockDatabaseScan(mock sqlmock.Sqlmock, predicate string) {
 	q := mockQueryBuilder(materialize.DatabaseQuery.Statement(), predicate, "")
 	ir := mock.NewRows([]string{"id", "database_name", "owner_name", "privileges"}).
