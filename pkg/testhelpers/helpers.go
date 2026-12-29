@@ -98,6 +98,7 @@ func WithMockDb(t *testing.T, f func(*sqlx.DB, sqlmock.Sqlmock)) {
 	mock.MatchExpectationsInOrder(true)
 
 	f(dbx, mock)
+	r.NoError(mock.ExpectationsWereMet())
 }
 
 func WithMockProviderMeta(t *testing.T, f func(*utils.ProviderMeta, sqlmock.Sqlmock)) {
@@ -128,6 +129,7 @@ func WithMockProviderMeta(t *testing.T, f func(*utils.ProviderMeta, sqlmock.Sqlm
 	mock.MatchExpectationsInOrder(true)
 
 	f(providerMeta, mock)
+	r.NoError(mock.ExpectationsWereMet())
 }
 
 func WithMockFronteggServer(t *testing.T, f func(url string)) {

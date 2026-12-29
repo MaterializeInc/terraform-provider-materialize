@@ -110,7 +110,7 @@ resource "materialize_source_table_mysql" "mysql_table_from_source" {
   upstream_name        = "mysql_table1"
   upstream_schema_name = "shop"
 
-  ignore_columns = ["about"]
+  exclude_columns = ["about"]
 }
 ```
 

@@ -186,13 +186,12 @@ func TestResourceIndexDeleteGivesUpOnPersistentReaders(t *testing.T) {
 func TestResourceIndexDeleteHintsAtReplaceTriggeredBy(t *testing.T) {
 	r := require.New(t)
 	orig := indexDropRetryTimeout
-	indexDropRetryTimeout = time.Second
+	// End the retry window before the first retry.
+	indexDropRetryTimeout = 100 * time.Millisecond
 	t.Cleanup(func() { indexDropRetryTimeout = orig })
 
 	testhelpers.WithMockProviderMeta(t, func(db *utils.ProviderMeta, mock sqlmock.Sqlmock) {
-		for i := 0; i < 20; i++ {
-			mock.ExpectExec(`DROP INDEX "database"."schema"."index" RESTRICT;`).WillReturnError(dependentsError)
-		}
+		mock.ExpectExec(`DROP INDEX "database"."schema"."index" RESTRICT;`).WillReturnError(dependentsError)
 
 		diags := indexDelete(context.TODO(), indexDeleteData(t), db)
 		r.True(diags.HasError())
@@ -207,13 +206,11 @@ func TestResourceIndexDeleteDoesNotRetryOtherErrors(t *testing.T) {
 	r := require.New(t)
 	testhelpers.WithMockProviderMeta(t, func(db *utils.ProviderMeta, mock sqlmock.Sqlmock) {
 		mock.ExpectExec(`DROP INDEX "database"."schema"."index" RESTRICT;`).WillReturnError(&pgconn.PgError{Severity: "ERROR", Code: "XX000", Message: "internal error"})
-		mock.ExpectExec(`DROP INDEX "database"."schema"."index" RESTRICT;`).WillReturnResult(sqlmock.NewResult(1, 1))
 
 		diags := indexDelete(context.TODO(), indexDeleteData(t), db)
 		r.True(diags.HasError())
 		r.Contains(diags[0].Summary, "(SQLSTATE XX000)")
 		r.Empty(diags[0].Detail, "the hint is only for the dependency error")
-		r.Error(mock.ExpectationsWereMet(), "the second DROP must not have run")
 	})
 }
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Bug Fixes
+
+* Fixed importing object grants such as `materialize_table_grant` and `materialize_cluster_grant`. The grant was dropped from state right after the import because its privilege, role and object names were not restored [#996](https://github.com/MaterializeInc/terraform-provider-materialize/pull/996). The import now reads them from the catalog and fails with a clear error if the role does not hold the privilege.
+* Made `alias` required in the `include_header` block of `materialize_source_table_webhook` and `materialize_source_webhook` [#1004](https://github.com/MaterializeInc/terraform-provider-materialize/pull/1004). Materialize only accepts `INCLUDE HEADER` with a column name, so a header without an alias passed `terraform plan` and then failed during `terraform apply` with a SQL syntax error.
+
+### Misc
+
+* Fixed the `materialize_role` example, whose `admin_user` role could not log in without `login = true`, and the `materialize_source_table_mysql` examples, which used `ignore_columns` instead of `exclude_columns` [#1005](https://github.com/MaterializeInc/terraform-provider-materialize/pull/1005).
+
 ## 0.11.16 - 2026-12-14
 
 ### Features

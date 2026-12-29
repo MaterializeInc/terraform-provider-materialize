@@ -19,6 +19,7 @@ type GrantPrivilegeKey struct {
 	objectType string
 	objectId   string
 	roleId     string
+	privilege  string
 }
 
 func parsePrivilegeKey(id string) (GrantPrivilegeKey, error) {
@@ -32,6 +33,7 @@ func parsePrivilegeKey(id string) (GrantPrivilegeKey, error) {
 		objectType: ie[1],
 		objectId:   ie[2],
 		roleId:     ie[3],
+		privilege:  ie[4],
 	}, nil
 }
 
@@ -92,4 +94,54 @@ func grantRead(ctx context.Context, d *schema.ResourceData, meta interface{}) di
 
 	d.SetId(utils.TransformIdWithRegion(string(region), i))
 	return nil
+}
+
+func grantImport(objectType materialize.EntityType, nameField string) schema.StateContextFunc {
+	return func(_ context.Context, d *schema.ResourceData, meta interface{}) ([]*schema.ResourceData, error) {
+		id := d.Id()
+		if region, rest, ok := strings.Cut(id, ":"); ok && region != "" {
+			id = rest
+		}
+		key, err := parsePrivilegeKey(id)
+		if err != nil || !strings.HasPrefix(id, "GRANT|") || key.objectId == "" || key.roleId == "" || key.privilege == "" {
+			return nil, fmt.Errorf("invalid grant ID %q", d.Id())
+		}
+		if materialize.EntityType(key.objectType) != objectType {
+			return nil, fmt.Errorf("expected %s grant, got %s", objectType, key.objectType)
+		}
+
+		db, _, err := utils.GetDBClientFromMeta(meta, d)
+		if err != nil {
+			return nil, err
+		}
+		obj, err := materialize.ScanGrantObject(db, objectType, key.objectId)
+		if err != nil {
+			return nil, fmt.Errorf("looking up %s %s: %w", objectType, key.objectId, err)
+		}
+		privileges, err := materialize.MapGrantPrivileges(obj.Privileges)
+		if err != nil {
+			return nil, err
+		}
+		if !slices.Contains(privileges[key.roleId], key.privilege) {
+			return nil, fmt.Errorf("role %s does not have %s on %s %s", key.roleId, key.privilege, objectType, obj.Name)
+		}
+		role, err := materialize.RoleName(db, key.roleId)
+		if err != nil {
+			return nil, fmt.Errorf("looking up role %s: %w", key.roleId, err)
+		}
+
+		fields := map[string]string{"role_name": role, "privilege": key.privilege, nameField: obj.Name}
+		if obj.SchemaName != "" {
+			fields["schema_name"] = obj.SchemaName
+		}
+		if obj.DatabaseName != "" {
+			fields["database_name"] = obj.DatabaseName
+		}
+		for field, value := range fields {
+			if err := d.Set(field, value); err != nil {
+				return nil, err
+			}
+		}
+		return []*schema.ResourceData{d}, nil
+	}
 }

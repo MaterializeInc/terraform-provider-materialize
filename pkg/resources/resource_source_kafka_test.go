@@ -188,10 +188,6 @@ func TestResourceSourceKafkaCreate(t *testing.T) {
 		testhelpers.MockClusterReconfigurationScan(mock, "", 0)
 		testhelpers.MockSourceScan(mock, pp)
 
-		// Query Subsources
-		ps := `WHERE filter_id = 'u1' AND type = 'source'`
-		testhelpers.MockSubsourceScan(mock, ps)
-
 		if err := sourceKafkaCreate(context.TODO(), d, db); err != nil {
 			t.Fatal(err)
 		}
@@ -245,10 +241,6 @@ func TestResourceSourceKafkaCreateIncludeTrueNoAlias(t *testing.T) {
 		testhelpers.MockClusterReconfigurationScan(mock, "", 0)
 		testhelpers.MockSourceScan(mock, pp)
 
-		// Query Subsources
-		ps := `WHERE filter_id = 'u1' AND type = 'source'`
-		testhelpers.MockSubsourceScan(mock, ps)
-
 		if err := sourceKafkaCreate(context.TODO(), d, db); err != nil {
 			t.Fatal(err)
 		}
@@ -292,10 +284,6 @@ func TestResourceSourceKafkaCreateIncludeFalseWithAlias(t *testing.T) {
 		testhelpers.MockClusterReconfigurationScan(mock, "", 0)
 		testhelpers.MockSourceScan(mock, pp)
 
-		// Query Subsources
-		ps := `WHERE filter_id = 'u1' AND type = 'source'`
-		testhelpers.MockSubsourceScan(mock, ps)
-
 		if err := sourceKafkaCreate(context.TODO(), d, db); err != nil {
 			t.Fatal(err)
 		}
@@ -324,10 +312,6 @@ func TestResourceSourceKafkaCreateTextFormat(t *testing.T) {
 		pp := `WHERE mz_sources.id = 'u1'`
 		testhelpers.MockClusterReconfigurationScan(mock, "", 0)
 		testhelpers.MockSourceScan(mock, pp)
-
-		// Query Subsources
-		ps := `WHERE filter_id = 'u1' AND type = 'source'`
-		testhelpers.MockSubsourceScan(mock, ps)
 
 		if err := sourceKafkaCreate(context.TODO(), d, db); err != nil {
 			t.Fatal(err)
@@ -358,10 +342,6 @@ func TestResourceSourceKafkaCreateJSONFormat(t *testing.T) {
 		testhelpers.MockClusterReconfigurationScan(mock, "", 0)
 		testhelpers.MockSourceScan(mock, pp)
 
-		// Query Subsources
-		ps := `WHERE filter_id = 'u1' AND type = 'source'`
-		testhelpers.MockSubsourceScan(mock, ps)
-
 		if err := sourceKafkaCreate(context.TODO(), d, db); err != nil {
 			t.Fatal(err)
 		}
@@ -391,10 +371,6 @@ func TestResourceSourceKafkaCreateBytesFormat(t *testing.T) {
 		testhelpers.MockClusterReconfigurationScan(mock, "", 0)
 		testhelpers.MockSourceScan(mock, pp)
 
-		// Query Subsources
-		ps := `WHERE filter_id = 'u1' AND type = 'source'`
-		testhelpers.MockSubsourceScan(mock, ps)
-
 		if err := sourceKafkaCreate(context.TODO(), d, db); err != nil {
 			t.Fatal(err)
 		}
@@ -423,10 +399,6 @@ func TestResourceSourceKafkaCreateCSVFormat(t *testing.T) {
 		pp := `WHERE mz_sources.id = 'u1'`
 		testhelpers.MockClusterReconfigurationScan(mock, "", 0)
 		testhelpers.MockSourceScan(mock, pp)
-
-		// Query Subsources
-		ps := `WHERE filter_id = 'u1' AND type = 'source'`
-		testhelpers.MockSubsourceScan(mock, ps)
 
 		if err := sourceKafkaCreate(context.TODO(), d, db); err != nil {
 			t.Fatal(err)

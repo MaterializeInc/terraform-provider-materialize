@@ -42,7 +42,7 @@ func GrantTable() *schema.Resource {
 		DeleteContext: grantTableDelete,
 
 		Importer: &schema.ResourceImporter{
-			StateContext: schema.ImportStatePassthroughContext,
+			StateContext: grantImport(materialize.Table, "table_name"),
 		},
 
 		Schema: grantTableSchema,

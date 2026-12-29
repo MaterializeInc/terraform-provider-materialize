@@ -165,6 +165,14 @@ func RoleId(conn *sqlx.DB, roleName string) (string, error) {
 	}
 }
 
+func RoleName(conn *sqlx.DB, id string) (string, error) {
+	if id == publicRoleId {
+		return "PUBLIC", nil
+	}
+	role, err := ScanRole(conn, id)
+	return role.RoleName.String, err
+}
+
 func ScanRole(conn *sqlx.DB, id string) (RoleParams, error) {
 	p := map[string]string{"mz_roles.id": id}
 	q := RoleQuery.QueryPredicate(p)
