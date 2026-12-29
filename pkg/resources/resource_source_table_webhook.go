@@ -42,9 +42,9 @@ var sourceTableWebhookSchema = map[string]*schema.Schema{
 					Required:    true,
 				},
 				"alias": {
-					Description: "The alias for the header.",
+					Description: "The name of the column that the header is mapped to.",
 					Type:        schema.TypeString,
-					Optional:    true,
+					Required:    true,
 				},
 				"bytes": {
 					Description: "Change type to `bytea`.",
