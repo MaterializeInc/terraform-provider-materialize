@@ -9,6 +9,7 @@ import (
 
 	sqlmock "github.com/DATA-DOG/go-sqlmock"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/stretchr/testify/require"
 )
 
@@ -187,4 +188,19 @@ func TestResourceSourceTableWebhookCreateWithIncludeHeader(t *testing.T) {
 			t.Fatal(err)
 		}
 	})
+}
+
+func TestResourceSourceTableWebhookHeaderAliasRequired(t *testing.T) {
+	header := map[string]interface{}{"header": "x-event-type"}
+	config := func() *terraform.ResourceConfig {
+		return terraform.NewResourceConfigRaw(map[string]interface{}{
+			"name":           "webhook",
+			"body_format":    "JSON",
+			"include_header": []interface{}{header},
+		})
+	}
+	require.True(t, SourceTableWebhook().Validate(config()).HasError())
+
+	header["alias"] = "event_type"
+	require.False(t, SourceTableWebhook().Validate(config()).HasError())
 }

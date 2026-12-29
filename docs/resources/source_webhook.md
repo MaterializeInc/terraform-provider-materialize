@@ -119,11 +119,11 @@ Optional:
 
 Required:
 
+- `alias` (String) The name of the column that the header is mapped to.
 - `header` (String) The name for the header.
 
 Optional:
 
-- `alias` (String) The alias for the header.
 - `bytes` (Boolean) Change type to `bytea`.
 
 
