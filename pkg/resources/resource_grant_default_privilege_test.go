@@ -103,3 +103,64 @@ func TestResourceGrantDefaultPrivilegeReadIdMigration(t *testing.T) {
 		}
 	})
 }
+
+func TestResourceGrantDefaultPrivilegeReadScope(t *testing.T) {
+	in := map[string]interface{}{
+		"grantee_name":     "project_managers",
+		"target_role_name": "developers",
+		"database_name":    "database",
+		"schema_name":      "schema",
+		"privilege":        "USAGE",
+	}
+
+	tests := []struct {
+		name             string
+		id               string
+		predicate        string
+		databaseId       string
+		schemaId         string
+		wantDatabaseName string
+		wantSchemaName   string
+	}{
+		{
+			name: "unscoped grant from an affected version",
+			id:   "aws/us-east-1:GRANT DEFAULT|TABLE|u1|u1|||USAGE",
+			predicate: `
+				WHERE mz_default_privileges.grantee = 'u1'
+				AND mz_default_privileges.object_type = 'table'
+				AND mz_default_privileges.role_id = 'u1'`,
+		},
+		{
+			name: "scoped grant",
+			id:   "aws/us-east-1:GRANT DEFAULT|TABLE|u1|u1|u1|u1|USAGE",
+			predicate: `
+				WHERE mz_default_privileges.database_id = 'u1'
+				AND mz_default_privileges.grantee = 'u1'
+				AND mz_default_privileges.object_type = 'table'
+				AND mz_default_privileges.role_id = 'u1'
+				AND mz_default_privileges.schema_id = 'u1'`,
+			databaseId:       "u1",
+			schemaId:         "u1",
+			wantDatabaseName: "database",
+			wantSchemaName:   "schema",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			utils.SetDefaultRegion("aws/us-east-1")
+			r := require.New(t)
+			d := schema.TestResourceDataRaw(t, GrantTableDefaultPrivilege().Schema, in)
+			d.SetId(tt.id)
+
+			testhelpers.WithMockProviderMeta(t, func(db *utils.ProviderMeta, mock sqlmock.Sqlmock) {
+				testhelpers.MockDefaultPrivilegeScanScoped(mock, tt.predicate, "table", tt.databaseId, tt.schemaId)
+
+				r.Nil(grantDefaultPrivilegeRead(context.TODO(), d, db))
+				r.Equal(tt.id, d.Id())
+				r.Equal(tt.wantDatabaseName, d.Get("database_name"))
+				r.Equal(tt.wantSchemaName, d.Get("schema_name"))
+			})
+		})
+	}
+}
