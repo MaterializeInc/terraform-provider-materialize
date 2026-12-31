@@ -76,6 +76,23 @@ func grantDefaultPrivilegeRead(ctx context.Context, d *schema.ResourceData, meta
 		return nil
 	}
 
+	// v0.11.1 to v0.11.16 ignored the scope and granted on all databases and
+	// schemas. Clearing the field makes the plan replace the unscoped grant.
+	if key.databaseId == "" {
+		if v, ok := d.GetOk("database_name"); ok && v.(string) != "" {
+			if err := d.Set("database_name", ""); err != nil {
+				return diag.FromErr(err)
+			}
+		}
+	}
+	if key.schemaId == "" {
+		if v, ok := d.GetOk("schema_name"); ok && v.(string) != "" {
+			if err := d.Set("schema_name", ""); err != nil {
+				return diag.FromErr(err)
+			}
+		}
+	}
+
 	d.SetId(utils.TransformIdWithRegion(string(region), i))
 	return nil
 }
