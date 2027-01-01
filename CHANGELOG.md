@@ -1,16 +1,19 @@
 # Changelog
 
-## Unreleased
+## 0.11.17 - 2027-01-01
 
 ### Bug Fixes
 
 * Fixed the `materialize_*_grant_default_privilege` resources ignoring `database_name` and `schema_name` since v0.11.1 [#1007](https://github.com/MaterializeInc/terraform-provider-materialize/pull/1007). The default privilege was granted on all databases and schemas instead of the configured one. After upgrading, `terraform plan` shows these grants as replaced: the unscoped grant is revoked and a scoped one is created.
 * Fixed importing object grants such as `materialize_table_grant` and `materialize_cluster_grant`. The grant was dropped from state right after the import because its privilege, role and object names were not restored [#996](https://github.com/MaterializeInc/terraform-provider-materialize/pull/996). The import now reads them from the catalog and fails with a clear error if the role does not hold the privilege.
 * Made `alias` required in the `include_header` block of `materialize_source_table_webhook` and `materialize_source_webhook` [#1004](https://github.com/MaterializeInc/terraform-provider-materialize/pull/1004). Materialize only accepts `INCLUDE HEADER` with a column name, so a header without an alias passed `terraform plan` and then failed during `terraform apply` with a SQL syntax error.
+* Stopped writing the full SQL statement to the debug log when it fails, so values such as secrets no longer end up in the logs. The database error is still returned [#994](https://github.com/MaterializeInc/terraform-provider-materialize/pull/994).
 
 ### Misc
 
 * Fixed the `materialize_role` example, whose `admin_user` role could not log in without `login = true`, and the `materialize_source_table_mysql` examples, which used `ignore_columns` instead of `exclude_columns` [#1005](https://github.com/MaterializeInc/terraform-provider-materialize/pull/1005).
+* Bumped `github.com/hashicorp/terraform-plugin-sdk/v2` to 2.41.1 and `github.com/jackc/pgx/v5` to 5.14.0, among other dependency updates [#1002](https://github.com/MaterializeInc/terraform-provider-materialize/pull/1002).
+* Routine dependency updates: [#989](https://github.com/MaterializeInc/terraform-provider-materialize/pull/989), [#1000](https://github.com/MaterializeInc/terraform-provider-materialize/pull/1000), [#1001](https://github.com/MaterializeInc/terraform-provider-materialize/pull/1001), [#1003](https://github.com/MaterializeInc/terraform-provider-materialize/pull/1003).
 
 ## 0.11.16 - 2026-12-14
 
